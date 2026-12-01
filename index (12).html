@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MY FITNESS | Workout Tracker</title>
+<style>
+:root{--bg:#090b09;--card:#171b17;--green:#a3ff12;--muted:#929b91;--border:#303a2e;--danger:#ff6262}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:22px 5%;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:900}.logo span{color:var(--green)}nav{display:flex;gap:20px}
+nav button{background:none;border:0;color:#fff;cursor:pointer;font-size:15px}
+main{max-width:1250px;margin:auto;padding:35px 5%}h1{font-size:36px;margin-bottom:8px}h2{margin-top:12px}.muted{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:28px 0}
+.stat,.muscle,.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+.stat strong{display:block;color:var(--green);font-size:27px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.muscle{cursor:pointer;transition:.2s;overflow:hidden}.muscle:hover{border-color:var(--green);transform:translateY(-3px)}
+.muscle .symbol{font-size:38px;color:var(--green)}.muscle h2{margin:12px 0 5px}.muscle p{color:var(--muted);margin:0;font-size:13px}
+button.primary{background:var(--green);color:#111;font-weight:bold;border:0;padding:12px 20px;border-radius:8px;cursor:pointer}
+button.primary:disabled{opacity:.55;cursor:wait}
+button.secondary{background:#252b24;color:#fff;border:1px solid var(--border);padding:11px 16px;border-radius:8px;cursor:pointer}
+input{background:#101410;color:#fff;border:1px solid var(--border);padding:12px;border-radius:7px;width:100%;margin-top:7px}
+label{font-size:13px;color:var(--muted)}.setrow{display:grid;grid-template-columns:45px 1fr 1fr;gap:10px;align-items:center;margin:12px 0}
+.setnumber{color:var(--green);font-weight:bold}
+.exercise{padding:16px;margin:10px 0;background:var(--card);border:1px solid var(--border);border-radius:9px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.exercise:hover{border-color:var(--green)}.hidden{display:none!important}
+.historyitem{padding:15px;border-bottom:1px solid var(--border);line-height:1.8}
+.progress-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.progress-toolbar button.active{border-color:var(--green);color:var(--green)}
+.progress-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.progress-stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.progress-stat strong{display:block;color:var(--green);font-size:25px;margin-top:7px}
+.chart-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:16px 0;overflow:hidden}
+.chart-wrap{width:100%;overflow:hidden}.chart-wrap svg{width:100%;height:auto;display:block}
+.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+select{background:#101410;color:#fff;border:1px solid var(--border);padding:12px;border-radius:7px;width:100%;margin-top:7px}
+.empty-chart{padding:35px 15px;text-align:center;color:var(--muted)}
+.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-right:7px}
+.status{padding:12px 15px;margin:15px 0;border:1px solid var(--border);border-radius:8px;color:var(--muted)}
+.status.error{color:var(--danger)}.status.success{color:var(--green)}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:1fr}.progress-grid{grid-template-columns:1fr 1fr}.filter-row{grid-template-columns:1fr}h1{font-size:27px}nav{gap:8px}}
+@media(max-width:430px){.grid{grid-template-columns:1fr 1fr}main{padding:25px 4%}.muscle{padding:13px}}
+</style>
+</head>
+<body>
+<header><div class="logo">MY <span>FITNESS</span></div><nav><button onclick="showHome()">Dashboard</button><button onclick="showHistory()">History</button><button onclick="showProgress()">Progress</button></nav></header>
+<main>
+<section id="home">
+<p style="color:var(--green);letter-spacing:3px">TRACK · TRAIN · PROGRESS</p><h1>Choose Your Muscle Group</h1>
+<p class="muted">Select a body part and start your workout.</p>
+<div class="stats">
+<div class="stat"><span class="muted">Total Workouts</span><strong id="total">0</strong></div>
+<div class="stat"><span class="muted">Last Training</span><strong id="last">--</strong></div>
+<div class="stat"><span class="muted">Muscle Groups</span><strong>06</strong></div>
+<div class="stat"><span class="muted">Total Sets</span><strong id="totalSets">0</strong></div>
+<div class="stat"><span class="muted">Total Volume</span><strong id="totalVolume">0 kg</strong></div>
+<div class="stat"><span class="muted">This Week</span><strong id="weeklyWorkouts">0</strong></div>
+</div>
+<div class="grid" id="muscleGrid"></div><div id="homeStatus" class="status">Connecting to MY FITNESS database...</div>
+</section>
+<section id="training" class="hidden">
+<button class="secondary" onclick="showHome()">← Back</button><p style="color:var(--green)">WORKOUT SESSION</p><h1 id="muscleTitle">Chest</h1>
+<p class="muted">Select an exercise to record your training.</p>
+<div class="panel"><h3>Recent Training</h3><div id="recent" class="muted">No training records yet.</div></div>
+<h2>Exercise List</h2><div id="exerciseList"></div>
+</section>
+<section id="record" class="hidden">
+<button class="secondary" onclick="showTraining()">← Back</button><h1 id="exerciseTitle">Bench Press</h1>
+<p class="muted">Record your sets, weight and repetitions.</p>
+<div class="panel"><div class="setrow"><div class="setnumber">SET</div><label>WEIGHT (KG)</label><label>REPS</label></div>
+<div id="sets"></div><button class="secondary" onclick="addSet()">+ Add Set</button></div><br>
+<button class="primary" id="saveButton" onclick="saveWorkout()">SAVE WORKOUT</button>
+<div id="saveStatus" class="status hidden"></div>
+</section>
+<section id="history" class="hidden">
+<button class="secondary" onclick="showHome()">← Back</button><h1>Workout History</h1>
+<button class="secondary" onclick="refreshHistory()">↻ Refresh History</button>
+<div class="panel" id="historyList" style="margin-top:20px">Loading history...</div>
+</section>
+<section id="progress" class="hidden">
+<button class="secondary" onclick="showHome()">← Back</button>
+<p style="color:var(--green);letter-spacing:3px">TRACK · ANALYSE · IMPROVE</p>
+<h1>Progress Tracking</h1>
+<p class="muted">Understand your strength and training volume over time.</p>
+<div class="progress-toolbar">
+<button id="exerciseModeBtn" class="secondary active" onclick="setProgressMode('exercise')">Exercise Progress</button>
+<button id="muscleModeBtn" class="secondary" onclick="setProgressMode('muscle')">Muscle Group Progress</button>
+<button class="secondary" onclick="refreshProgress()">↻ Refresh Data</button>
+</div>
+<div id="exerciseProgressPanel">
+<h2>Exercise Progress</h2>
+<p class="muted">Track the heaviest weight completed in each workout for a selected exercise.</p>
+<div class="filter-row"><div><label for="progressExercise">SELECT EXERCISE</label><select id="progressExercise" onchange="renderExerciseProgress()"></select></div></div>
+<div class="progress-grid">
+<div class="progress-stat"><span class="muted">Best Weight</span><strong id="exerciseBest">--</strong></div>
+<div class="progress-stat"><span class="muted">Latest Weight</span><strong id="exerciseLatest">--</strong></div>
+<div class="progress-stat"><span class="muted">Sessions</span><strong id="exerciseSessions">0</strong></div>
+</div>
+<div class="chart-panel"><h3>Weight Progression</h3><div class="muted"><span class="legend-dot"></span>Heaviest set per workout (kg)</div><div id="exerciseChart" class="chart-wrap"></div></div>
+<div class="chart-panel"><h3>Recent Exercise Sessions</h3><div id="exerciseSessionList" class="muted">No sessions yet.</div></div>
+</div>
+<div id="muscleProgressPanel" class="hidden">
+<h2>Muscle Group Progress</h2>
+<p class="muted">Compare total training volume across all six muscle groups.</p>
+<div class="progress-grid">
+<div class="progress-stat"><span class="muted">Total Volume</span><strong id="muscleTotalVolume">0 kg</strong></div>
+<div class="progress-stat"><span class="muted">Total Sets</span><strong id="muscleTotalSets">0</strong></div>
+<div class="progress-stat"><span class="muted">Training Sessions</span><strong id="muscleTotalSessions">0</strong></div>
+</div>
+<div class="chart-panel"><h3>Volume by Muscle Group</h3><div class="muted">Total volume = weight × reps, across all recorded sessions.</div><div id="muscleChart" class="chart-wrap"></div></div>
+<div class="filter-row"><div><label for="progressMuscle">VIEW MUSCLE GROUP</label><select id="progressMuscle" onchange="renderMuscleDetails()"></select></div></div>
+<div class="chart-panel"><h3>Selected Muscle Group Sessions</h3><div id="muscleSessionList" class="muted">No sessions yet.</div></div>
+</div>
+<div id="progressStatus" class="status">Progress data is calculated from Google Sheets workout history.</div>
+</section>
+</main>
+<footer>MY FITNESS · TRAIN SMARTER · GET STRONGER</footer>
+<script>
+// 1. GOOGLE APPS SCRIPT API
+const API_URL="https://script.google.com/macros/s/AKfycbzwVG5ROqxIwyQ8xcs4q2Be8svl_NjuU7fXIAgEO9huGb1h2yTfRRzM8B8cCD0HyRJa/exec";
+
+// 2. MUSCLE GROUPS AND FALLBACK EXERCISES
+const groups=[
+{name:"Chest",cn:"胸部",icon:"🏋️"},{name:"Shoulders",cn:"肩部",icon:"💪"},
+{name:"Back",cn:"背部",icon:"🏋️"},{name:"Arms",cn:"胳膊",icon:"💪"},
+{name:"Legs",cn:"下肢",icon:"🦵"},{name:"Core",cn:"核心肌群",icon:"🔥"}
+];
+const defaultExercises={
+Chest:["Bench Press","Incline Dumbbell Press","Chest Fly","Cable Crossover"],
+Shoulders:["Shoulder Press","Lateral Raise","Front Raise","Rear Delt Fly"],
+Back:["Lat Pulldown","Seated Cable Row","Bent Over Row","Pull Ups","Face Pull"],
+Arms:["Barbell Curl","Hammer Curl","Tricep Pushdown","Skull Crushers","Preacher Curl"],
+Legs:["Squat","Leg Press","Leg Extension","Leg Curl","Calf Raise"],
+Core:["Crunches","Plank","Hanging Leg Raises","Russian Twists","Cable Crunches","Ab Wheel Rollout"]
+};
+
+// 3. APPLICATION STATE
+let muscle="",exercise="",setCount=3;
+let exercises=JSON.parse(JSON.stringify(defaultExercises));
+let records=[];
+let jsonpCounter=0;
+
+// 4. JSONP GET REQUESTS
+// Apps Script GET must return callbackName({...}); for callback requests.
+function jsonpRequest(action){
+ return new Promise((resolve,reject)=>{
+  const callbackName="myFitnessCallback_"+Date.now()+"_"+(++jsonpCounter);
+  const script=document.createElement("script");
+  let finished=false;
+  const cleanup=()=>{
+   if(finished)return;finished=true;clearTimeout(timeout);
+   delete window[callbackName];script.remove();
+  };
+  const timeout=setTimeout(()=>{
+   cleanup();reject(new Error("Database request timed out. Check Apps Script deployment and JSONP response."));
+  },15000);
+  window[callbackName]=result=>{cleanup();resolve(result);};
+  script.onerror=()=>{cleanup();reject(new Error("Google Apps Script request failed. Check the Web App URL and deployment access."));};
+  script.src=API_URL+"?action="+encodeURIComponent(action)+"&callback="+encodeURIComponent(callbackName)+"&_="+Date.now();
+  document.body.appendChild(script);
+ });
+}
+
+// 5. DATA CONVERSION
+function formatDate(value){
+ if(!value)return "--";const d=new Date(value);
+ return Number.isNaN(d.getTime())?String(value):d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function convertCloudHistory(result){
+ if(!result||!result.success)throw new Error(result?.error||"Unable to load database history.");
+ const setsByWorkout={};
+ (result.sets||[]).forEach(row=>{
+  const id=String(row[0]??"");if(!setsByWorkout[id])setsByWorkout[id]=[];
+  setsByWorkout[id].push({setNumber:Number(row[1]),weight:row[2],reps:row[3]});
+ });
+ return (result.workouts||[]).map(row=>({
+  workoutId:String(row[0]),rawDate:row[1],date:formatDate(row[1]),
+  muscle:String(row[2]??""),exercise:String(row[3]??""),
+  sets:(setsByWorkout[String(row[0])]||[]).sort((a,b)=>a.setNumber-b.setNumber)
+   .map(s=>({weight:s.weight,reps:s.reps}))
+ })).sort((a,b)=>new Date(b.rawDate)-new Date(a.rawDate));
+}
+async function fetchCloudHistory(){return convertCloudHistory(await jsonpRequest("history"));}
+
+// 6. DASHBOARD
+function renderHome(){
+ document.getElementById("muscleGrid").innerHTML=groups.map(g=>`
+ <div class="muscle" data-muscle="${escapeHTML(g.name)}" onclick="openMuscle(this.dataset.muscle)">
+ <div class="symbol">${g.icon}</div><h2>${escapeHTML(g.name)}</h2>
+ <p>${escapeHTML(g.cn)} · ${(exercises[g.name]||[]).length} Exercises</p></div>`).join("");
+ document.getElementById("total").textContent=records.length;
+ document.getElementById("last").textContent=records.length?records[0].date:"--";
+ const allSets=records.flatMap(r=>r.sets||[]);
+ const totalVolume=allSets.reduce((sum,set)=>sum+(Number(set.weight)||0)*(Number(set.reps)||0),0);
+ const now=new Date();
+ const startOfWeek=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const dayOffset=(startOfWeek.getDay()+6)%7;
+ startOfWeek.setDate(startOfWeek.getDate()-dayOffset);
+ startOfWeek.setHours(0,0,0,0);
+ const weeklyWorkouts=records.filter(r=>{
+  const d=new Date(r.rawDate);
+  return !Number.isNaN(d.getTime())&&d>=startOfWeek&&d<=now;
+ }).length;
+ document.getElementById("totalSets").textContent=allSets.length;
+ document.getElementById("totalVolume").textContent=totalVolume.toLocaleString(undefined,{maximumFractionDigits:1})+" kg";
+ document.getElementById("weeklyWorkouts").textContent=weeklyWorkouts;
+}
+function setHomeStatus(message,type=""){
+ const el=document.getElementById("homeStatus");el.className="status"+(type?" "+type:"");el.textContent=message;
+}
+
+// 7. NAVIGATION
+function hideAll(){["home","training","record","history","progress"].forEach(id=>document.getElementById(id).classList.add("hidden"));}
+function showHome(){hideAll();document.getElementById("home").classList.remove("hidden");renderHome();}
+function showTraining(){muscle?openMuscle(muscle):showHome();}
+
+// 8. MUSCLE AND EXERCISE SELECTION
+function openMuscle(name){
+ muscle=name;document.getElementById("muscleTitle").textContent=name;
+ const list=exercises[name]||[];
+ document.getElementById("exerciseList").innerHTML=list.map(item=>`
+ <div class="exercise" data-exercise="${escapeHTML(item)}" onclick="openExercise(this.dataset.exercise)">
+ <strong>${escapeHTML(item)}</strong><span style="color:var(--green)">→</span></div>`).join("")||'<p class="muted">No exercises found for this muscle group.</p>';
+ document.getElementById("recent").innerHTML=records.filter(r=>r.muscle===name).slice(0,5)
+ .map(r=>`<div class="historyitem">${escapeHTML(r.exercise)} · ${escapeHTML(r.date)}</div>`).join("")||"No training records yet.";
+ hideAll();document.getElementById("training").classList.remove("hidden");
+}
+function openExercise(name){
+ exercise=name;setCount=3;document.getElementById("exerciseTitle").textContent=name;
+ document.getElementById("saveStatus").classList.add("hidden");renderSets([]);
+ hideAll();document.getElementById("record").classList.remove("hidden");
+}
+
+// 9. SET INPUTS — preserve existing entries when adding another set
+function readCurrentSets(){
+ return [...document.querySelectorAll("#sets .setrow")].map(row=>{
+  const inputs=row.querySelectorAll("input");
+  return {weight:inputs[0]?.value??"",reps:inputs[1]?.value??""};
+ });
+}
+function renderSets(values=readCurrentSets()){
+ document.getElementById("sets").innerHTML=Array.from({length:setCount},(_,i)=>{
+  const v=values[i]||{weight:"",reps:""};
+  return `<div class="setrow"><div class="setnumber">${i+1}</div>
+  <input type="number" min="0" step="0.5" placeholder="Weight" aria-label="Set ${i+1} weight in kg" value="${escapeHTML(v.weight)}">
+  <input type="number" min="1" step="1" placeholder="Reps" aria-label="Set ${i+1} repetitions" value="${escapeHTML(v.reps)}"></div>`;
+ }).join("");
+}
+function addSet(){const values=readCurrentSets();setCount++;renderSets(values);}
+
+// 10. SAVE WORKOUT TO GOOGLE SHEETS
+// POST is sent as text/plain in no-cors mode. Since its response is opaque,
+// confirm the write by re-reading History. Never auto-submit a second time.
+async function saveWorkout(){
+ const button=document.getElementById("saveButton");if(button.disabled)return;
+ if(!muscle||!exercise){alert("Please select a muscle group and exercise first.");return;}
+ const sets=readCurrentSets();
+ if(!sets.length||sets.some(s=>s.weight===""||s.reps===""||
+ !Number.isFinite(Number(s.weight))||Number(s.weight)<0||
+ !Number.isInteger(Number(s.reps))||Number(s.reps)<=0)){
+  alert("Please enter valid weight and reps for every set.");return;
+ }
+ const payload={action:"saveWorkout",muscleGroup:muscle,exercise,
+ sets:sets.map(s=>({weight:Number(s.weight),reps:Number(s.reps)}))};
+ button.disabled=true;button.textContent="SAVING...";
+ const status=document.getElementById("saveStatus");status.className="status";
+ status.textContent="Checking Google Sheets before saving...";status.classList.remove("hidden");
+ try{
+  const before=await fetchCloudHistory();
+  const oldIds=new Set(before.map(r=>r.workoutId));
+  status.textContent="Sending workout to Google Sheets...";
+  await fetch(API_URL,{method:"POST",mode:"no-cors",
+   headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+  status.textContent="Verifying saved workout in Google Sheets...";
+  let verified=null;
+  for(let i=0;i<12;i++){
+   await new Promise(resolve=>setTimeout(resolve,1500));
+   const latest=await fetchCloudHistory();
+   verified=latest.find(r=>{
+    if(oldIds.has(r.workoutId)||r.muscle!==muscle||r.exercise!==exercise||r.sets.length!==payload.sets.length)return false;
+    return r.sets.every((s,j)=>Number(s.weight)===payload.sets[j].weight&&Number(s.reps)===payload.sets[j].reps);
+   });
+   if(verified){records=latest;break;}
+  }
+  if(!verified)throw new Error("The request was sent, but the new workout was not found in Google Sheets. Check Workout History and Workout Sets before trying again to avoid duplicates.");
+  status.className="status success";status.textContent="Workout successfully saved and verified in Google Sheets!";
+  renderHome();alert("Workout successfully saved to Google Sheets!");showHome();
+ }catch(error){
+  console.error("Save workout error:",error);status.className="status error";status.textContent=error.message;
+  alert("Unable to verify workout saving.\n\n"+error.message);
+ }finally{button.disabled=false;button.textContent="SAVE WORKOUT";}
+}
+
+// 11. HISTORY
+function renderHistory(){
+ document.getElementById("historyList").innerHTML=records.map(r=>`
+ <div class="historyitem"><strong>${escapeHTML(r.muscle)} · ${escapeHTML(r.exercise)}</strong>
+ <p class="muted">${escapeHTML(r.date)}</p>
+ ${r.sets.map((s,i)=>`Set ${i+1}: ${escapeHTML(s.weight)}kg × ${escapeHTML(s.reps)} reps`).join("<br>")}
+ </div>`).join("")||"No workouts recorded yet.";
+}
+async function showHistory(){
+ hideAll();document.getElementById("history").classList.remove("hidden");
+ const list=document.getElementById("historyList");list.textContent="Loading workout history...";
+ try{records=await fetchCloudHistory();renderHistory();renderHome();}
+ catch(error){console.error(error);list.textContent="Unable to load workout history: "+error.message;}
+}
+async function refreshHistory(){
+ const list=document.getElementById("historyList");list.textContent="Refreshing from Google Sheets...";
+ try{records=await fetchCloudHistory();renderHistory();renderHome();}
+ catch(error){console.error(error);list.textContent="Unable to refresh history: "+error.message;}
+}
+
+// 12. PROGRESS TRACKING — derived entirely from Google Sheets history
+let progressMode="exercise";
+
+function setProgressMode(mode){
+ progressMode=mode;
+ document.getElementById("exerciseProgressPanel").classList.toggle("hidden",mode!=="exercise");
+ document.getElementById("muscleProgressPanel").classList.toggle("hidden",mode!=="muscle");
+ document.getElementById("exerciseModeBtn").classList.toggle("active",mode==="exercise");
+ document.getElementById("muscleModeBtn").classList.toggle("active",mode==="muscle");
+}
+
+function showProgress(){
+ hideAll();
+ document.getElementById("progress").classList.remove("hidden");
+ setProgressMode(progressMode);
+ renderProgress();
+ refreshProgress();
+}
+
+async function refreshProgress(){
+ const status=document.getElementById("progressStatus");
+ status.className="status";
+ status.textContent="Refreshing progress data from Google Sheets...";
+ try{
+  records=await fetchCloudHistory();
+  renderHome();
+  renderProgress();
+  status.className="status success";
+  status.textContent="Progress data successfully refreshed from Google Sheets.";
+ }catch(error){
+  console.error("Progress refresh failed:",error);
+  status.className="status error";
+  status.textContent="Could not refresh progress data: "+error.message;
+ }
+}
+
+function workoutVolume(record){
+ return (record.sets||[]).reduce((sum,s)=>sum+(Number(s.weight)||0)*(Number(s.reps)||0),0);
+}
+
+function makeLineChart(items){
+ if(!items.length)return '<div class="empty-chart">No workout data available for this exercise yet.</div>';
+ const W=800,H=285,L=64,R=24,T=24,B=62;
+ const values=items.map(x=>x.weight);
+ const max=Math.max(...values,1),min=Math.min(0,...values);
+ const range=Math.max(max-min,1);
+ const x=i=>L+(items.length===1?(W-L-R)/2:i*(W-L-R)/(items.length-1));
+ const y=v=>T+(H-T-B)-(v-min)/range*(H-T-B);
+ let grid="";
+ for(let i=0;i<=4;i++){
+  const val=min+(range*i/4),yy=y(val);
+  grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#303a2e" stroke-width="1"/>`;
+  grid+=`<text x="${L-10}" y="${yy+4}" text-anchor="end" fill="#929b91" font-size="12">${val.toFixed(0)}</text>`;
+ }
+ const points=items.map((item,i)=>`${x(i)},${y(item.weight)}`).join(" ");
+ const circles=items.map((item,i)=>`<circle cx="${x(i)}" cy="${y(item.weight)}" r="5" fill="#a3ff12"><title>${escapeHTML(item.date)}: ${item.weight} kg</title></circle>`).join("");
+ const labels=items.map((item,i)=>`<text x="${x(i)}" y="${H-28}" text-anchor="middle" fill="#929b91" font-size="11">${escapeHTML(item.shortDate)}</text>`).join("");
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Exercise weight progression chart">${grid}<polyline points="${points}" fill="none" stroke="#a3ff12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${circles}${labels}<text x="16" y="18" fill="#929b91" font-size="12">kg</text></svg>`;
+}
+
+function makeBarChart(rows){
+ const W=800,rowH=48,H=Math.max(150,rows.length*rowH+35),L=112,R=70,T=14;
+ if(!rows.length||rows.every(r=>r.volume===0))return '<div class="empty-chart">No training volume recorded yet.</div>';
+ const max=Math.max(...rows.map(r=>r.volume),1),barW=W-L-R;
+ const bars=rows.map((r,i)=>{
+  const yy=T+i*rowH+8,w=(r.volume/max)*barW;
+  return `<text x="${L-12}" y="${yy+17}" text-anchor="end" fill="#fff" font-size="14">${escapeHTML(r.name)}</text><rect x="${L}" y="${yy}" width="${Math.max(w,2)}" height="23" rx="5" fill="#a3ff12" opacity=".88"/><text x="${L+w+9}" y="${yy+17}" fill="#a3ff12" font-size="13">${r.volume.toLocaleString(undefined,{maximumFractionDigits:1})} kg</text>`;
+ }).join("");
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Training volume by muscle group">${bars}</svg>`;
+}
+
+function renderProgress(){
+ const exerciseNames=[...new Set(records.map(r=>r.exercise).filter(Boolean))].sort();
+ const exerciseSelect=document.getElementById("progressExercise");
+ const previousExercise=exerciseSelect.value;
+ exerciseSelect.innerHTML=exerciseNames.map(name=>`<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("")||'<option value="">No exercises recorded</option>';
+ if(exerciseNames.includes(previousExercise))exerciseSelect.value=previousExercise;
+ const muscleSelect=document.getElementById("progressMuscle");
+ const previousMuscle=muscleSelect.value;
+ muscleSelect.innerHTML=groups.map(g=>`<option value="${escapeHTML(g.name)}">${escapeHTML(g.name)}</option>`).join("");
+ if(groups.some(g=>g.name===previousMuscle))muscleSelect.value=previousMuscle;
+ renderExerciseProgress();
+ renderMuscleProgress();
+}
+
+function renderExerciseProgress(){
+ const name=document.getElementById("progressExercise").value;
+ const sessions=records.filter(r=>r.exercise===name).slice().sort((a,b)=>new Date(a.rawDate)-new Date(b.rawDate));
+ const points=sessions.map(r=>({
+  date:r.date,
+  shortDate:r.date==="--"?"":r.date.slice(0,5),
+  weight:Math.max(0,...(r.sets||[]).map(s=>Number(s.weight)||0)),
+  volume:workoutVolume(r),
+  sets:r.sets||[]
+ }));
+ const weights=points.map(p=>p.weight).filter(v=>v>0);
+ document.getElementById("exerciseBest").textContent=weights.length?Math.max(...weights)+" kg":"--";
+ document.getElementById("exerciseLatest").textContent=weights.length?points.filter(p=>p.weight>0).at(-1).weight+" kg":"--";
+ document.getElementById("exerciseSessions").textContent=sessions.length;
+ document.getElementById("exerciseChart").innerHTML=makeLineChart(points.filter(p=>p.weight>0));
+ document.getElementById("exerciseSessionList").innerHTML=sessions.slice().reverse().map(r=>`
+  <div class="historyitem"><strong>${escapeHTML(r.date)} · ${escapeHTML(r.exercise)}</strong><br>
+  ${r.sets.map((s,i)=>`Set ${i+1}: ${escapeHTML(s.weight)} kg × ${escapeHTML(s.reps)} reps`).join("<br>")}
+  <br><span class="muted">Session volume: ${workoutVolume(r).toLocaleString()} kg</span></div>`).join("")||"No sessions recorded for this exercise yet.";
+}
+
+function renderMuscleProgress(){
+ const summaries=groups.map(g=>{
+  const sessions=records.filter(r=>r.muscle===g.name);
+  const sets=sessions.flatMap(r=>r.sets||[]);
+  return {name:g.name,sessions:sessions.length,sets:sets.length,volume:sessions.reduce((sum,r)=>sum+workoutVolume(r),0)};
+ });
+ const totalVolume=summaries.reduce((sum,r)=>sum+r.volume,0);
+ const totalSets=summaries.reduce((sum,r)=>sum+r.sets,0);
+ document.getElementById("muscleTotalVolume").textContent=totalVolume.toLocaleString(undefined,{maximumFractionDigits:1})+" kg";
+ document.getElementById("muscleTotalSets").textContent=totalSets;
+ document.getElementById("muscleTotalSessions").textContent=records.length;
+ document.getElementById("muscleChart").innerHTML=makeBarChart(summaries);
+ renderMuscleDetails();
+}
+
+function renderMuscleDetails(){
+ const name=document.getElementById("progressMuscle").value;
+ const sessions=records.filter(r=>r.muscle===name).slice().sort((a,b)=>new Date(b.rawDate)-new Date(a.rawDate));
+ document.getElementById("muscleSessionList").innerHTML=sessions.map(r=>`
+  <div class="historyitem"><strong>${escapeHTML(r.date)} · ${escapeHTML(r.exercise)}</strong><br>
+  ${r.sets.map((s,i)=>`Set ${i+1}: ${escapeHTML(s.weight)} kg × ${escapeHTML(s.reps)} reps`).join("<br>")}
+  <br><span class="muted">Session volume: ${workoutVolume(r).toLocaleString()} kg</span></div>`).join("")||"No sessions recorded for this muscle group yet.";
+}
+
+// 12. LOAD EXERCISES FROM GOOGLE SHEETS
+async function loadExercises(){
+ try{
+  const result=await jsonpRequest("exercises");
+  if(!result||!result.success)throw new Error(result?.error||"Exercise loading failed.");
+  const cloud={};groups.forEach(g=>cloud[g.name]=[]);
+  (result.data||[]).forEach(item=>{
+   if(cloud[item.muscleGroup]&&item.exerciseName)cloud[item.muscleGroup].push(item.exerciseName);
+  });
+  exercises=cloud;renderHome();setHomeStatus("Connected to Google Sheets. Exercise list loaded successfully.","success");
+ }catch(error){
+  console.error("Exercise loading error:",error);exercises=JSON.parse(JSON.stringify(defaultExercises));
+  renderHome();setHomeStatus("Could not load exercises from Google Sheets. Showing built-in exercises. "+error.message,"error");
+ }
+}
+
+// 13. LOAD CLOUD HISTORY ON STARTUP
+async function loadCloudHistory(){
+ try{
+  records=await fetchCloudHistory();renderHome();
+  setHomeStatus("Connected to Google Sheets. Exercises and workout history are up to date.","success");
+ }catch(error){
+  console.error("Initial history loading failed:",error);
+  setHomeStatus("Workout history could not be read from Google Sheets. "+error.message,"error");
+ }
+}
+
+// 14. INITIALIZE
+renderHome();loadExercises();loadCloudHistory();
+</script>
+</body>
+</html>
